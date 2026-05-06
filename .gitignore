@@ -1,2 +1,6 @@
 venv
 data
+resources
+yolo11m.pt
+yolov8m.pt
+yolov9c.pt
