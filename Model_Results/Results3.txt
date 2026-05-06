@@ -1,0 +1,82 @@
+Model: Gt + BoT-S50 (DukeMTMC pedestrian)
+
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+Cam1        149 68.1% 0.102 40.5% 270 284 179 92.2% 88.2% 23  0
+Cam2        149 49.4% 0.107 28.8% 350 374 384 82.4% 82.8% 15  1
+Cam3        149 68.7% 0.104 49.6% 380 316 237 92.0% 89.7% 28  1
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1  IDs  FP  FN  Rcll  Prcn MT ML
+OVERALL        447 62.8% 0.104 40.7% 1000 974 800 89.3% 87.2% 66  2
+
+
+
+
+
+
+
+
+
+threshold: 0.3
+
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+Cam1        149 68.1% 0.102 40.5% 270 284 179 92.2% 88.2% 23  0
+Cam2        149 49.4% 0.107 28.8% 350 374 384 82.4% 82.8% 15  1
+Cam3        149 68.7% 0.104 49.6% 380 316 237 92.0% 89.7% 28  1
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1  IDs  FP  FN  Rcll  Prcn MT ML
+OVERALL        447 62.8% 0.104 40.7% 1000 974 800 89.3% 87.2% 66  2
+
+
+Model: DukeMTMC Bot
+
+
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+Cam1        149 67.9% 0.105 40.6% 274 278 185 91.9% 88.4% 22  0
+Cam2        149 48.6% 0.108 28.5% 366 390 368 83.2% 82.4% 16  1
+Cam3        149 69.3% 0.097 49.8% 355 313 245 91.8% 89.7% 28  1
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+OVERALL        447 62.8% 0.103 40.7% 995 981 798 89.3% 87.2% 66  2
+
+
+
+
+Final Verdict — All Five Experiments Combined
+Model	MOTA	MOTP	IDF1	IDs	FP	FN	Rcll	Prcn
+DeepSORT mars-128	66.9%	0.094	46.4%	698	432	1340	82.0%	93.4%
+ResNet18 (ImageNet)	63.7%	0.102	44.0%	931	765	1011	86.5%	89.4%
+FastReID Market-1501 --BoT	62.8%	0.104	40.7%	1000	974	800	89.3%	87.2%
+FastReID Market-1501 t=0.3	62.8%	0.104	40.7%	1000	974	800	89.3%	87.2%
+FastReID Market-1501 budget=100	62.6%	0.104	40.7%	1002	993	797	89.3%	87.0%
+FastReID DukeMTMC	62.8%	0.103	40.7%	995	981	798	89.3%	87.2%
+The critical finding
+All four FastReID variants — two datasets, two thresholds, two gallery sizes — converge to virtually the same number: IDF1 ~40.7%, IDs ~1000. The maximum variation is 7 ID switches out of 1000. Dataset domain made zero practical difference.
+
+This rules out training domain as the cause. The issue is intrinsic to how BoT-S50 features distribute in cosine space for this tracker:
+
+
+BoT-S50 produces 2048-d features in [0, 255] pixel range
+Cosine distance on these is numerically compressed — most pairs
+cluster in a narrow band, making threshold tuning ineffective
+The mars-128 model, trained on video sequences, produces features whose cosine distances naturally spread across [0, 1] in a way that aligns with the tracker's matching logic.
+
+Conclusion — no more experiments needed
+DeepSORT mars-128 is your best available model. The gap over the next best (ResNet18) is consistent: +3.2pp MOTA, +2.4pp IDF1, −233 ID switches. The only way to improve FastReID results would be to fine-tune it on ReID pairs extracted from your own cameras — which requires building a new labelled dataset from your footage.

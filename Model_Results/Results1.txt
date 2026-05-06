@@ -1,0 +1,65 @@
+Tracking performance now depends on:
+
+1. Detector (GT here → perfect)
+2. Feature quality (ResNet18 here)
+3. Tracker (StrongSORT)
+
+
+GT → .npy → Track → Metrics
+WITH ResNet18 features (recommended — enables appearance matching)
+
+
+1. Metric Definitions (quick reference)
+Metric	Better	What it measures
+MOTA	Higher	Overall accuracy: penalises FP + FN + ID switches together
+MOTP	Lower	Bounding-box localisation error (IoU-based distance)
+IDF1	Higher	ID consistency: how long the same ID is kept for the same person
+IDs	Lower	Identity switches — tracker swaps a person's ID mid-trajectory
+MT	Higher	Trajectories tracked ≥ 80% of their lifetime
+ML	Lower	Trajectories tracked ≤ 20% of their lifetime
+2. Per-Camera Breakdown
+Cam1 — MOTA 69.4% | IDF1 49.4% | IDs 247
+Balanced FP/FN (213/243). Recall and precision both around 90% — the detector finds most objects and rarely hallucinates. However IDF1 is only 49%, meaning roughly half the time a person is tracked under the wrong ID. 247 ID switches for 149 frames = 1.66 switches per frame — very high.
+
+Cam2 — MOTA 49.9% | IDF1 36.9% | IDs 328 ← worst
+The weakest camera on every metric. FN=467 is the highest of the three — the tracker is missing many objects (Recall only 78.7%). Two tracks are Mostly Lost, and IDF1 at 36.9% is poor. This points to a harder scene: likely more occlusion, crowding, or a wider/deeper field of view where people are smaller and closer together.
+
+Cam3 — MOTA 69.5% | IDF1 44.8% | IDs 356
+Best MOTA and Recall, most MT (25 tracks), yet the absolute ID switch count is the highest (356). This means Cam3 has more objects than the others and the tracker keeps finding them, but fails to maintain their identities consistently.
+
+3. The Critical Finding — ID Switches
+
+Overall: 931 ID switches across 447 frames = ~2.08 per frame
+Per track: 931 switches ÷ 55 mostly-tracked objects ≈ 17 switches per track
+Average switch interval: 149 frames ÷ 17 ≈ every ~9 frames per track
+This is the dominant problem. A well-tuned tracker on clean GT detections should have IDs in the tens, not hundreds. The likely causes, in order of impact:
+
+Cause 1 — --EMA forces nn_budget = 1
+With EMA budget=1, the tracker keeps only one feature vector per track (the exponentially-updated running mean). If one frame has a bad crop (partial occlusion, blur), the gallery is immediately poisoned and the next match fails → ID switch. For a 149-frame clip, a budget of 100 would be far more robust.
+
+Cause 2 — ResNet18 features are not person-ReID tuned
+A general ImageNet ResNet18 treats texture/background as equally important as person appearance. A dedicated ReID model (OSNet, BoT-S50) would yield far more discriminative embeddings. The IDF1 gap (MOTA ~70% but IDF1 ~45%) is a clear signature of weak appearance features.
+
+Cause 3 — GT boxes used as detections introduce noise
+Real detections from a detector are temporally smooth (same person stays roughly the same size/position). GT boxes can have annotation jitter or crowd out one another, causing the Kalman filter's predicted position to mismatch slightly, triggering IoU-based re-assignment.
+
+4. MOTP is the Bright Spot
+MOTP of ~0.10 means bounding boxes are localised to within ~10% of object size on average — excellent. This is expected since GT boxes are used as input, but it confirms the Kalman filter state update and coordinate handling are working correctly.
+
+5. Actionable Conclusions
+Issue	Fix	Expected impact
+nn_budget=1 (EMA) too aggressive	Replace --EMA with --nn_budget 100	Large IDF1 improvement
+Cam2 high FN	Lower min_confidence threshold in opts.py (0.6 → 0.4)	Recall ↑, slight FP ↑
+Weak ReID features	Use OSNet/BoT pretrained on person-ReID datasets	IDF1 likely to double
+ID fragmentation from jitter	Add --GSI (Gaussian interpolation) post-process	IDs ↓, IDF1 ↑
+Short tracklet fragmentation	Add --AFLink (needs the checkpoint download)	IDF1 ↑ further
+The recommended next run to immediately improve IDF1:
+
+
+python strong_sort.py MyDataset val `
+    --dir_dataset data/train `
+    --dir_dets    detections `
+    --dir_save    results `
+    --MC --woC --NSA --GSI
+# Note: --EMA removed, default nn_budget=100 kicks in
+The gap between MOTA (~64%) and IDF1 (~44%) is the clearest summary: the system detects well but struggles to maintain identity. Fixing the ReID feature quality is the single highest-leverage improvement available.

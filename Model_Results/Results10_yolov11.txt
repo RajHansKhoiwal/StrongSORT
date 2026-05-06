@@ -1,0 +1,32 @@
+Model: yolo11 + osnet_x1_0_msmt17_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip
+
+
+
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+Cam1        149 66.8% 0.123 51.5% 173  84 505 78.0% 95.5%  9  0
+Cam2        149 48.7% 0.122 35.9% 181 152 789 63.9% 90.2%  2  2
+Cam3        149 64.0% 0.104 48.1% 209  67 795 73.3% 97.0% 11  2
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1 IDs  FP   FN  Rcll  Prcn MT ML
+OVERALL        447 60.4% 0.115 45.7% 563 303 2089 72.0% 94.7% 22  4
+
+
+Command to run:
+python scripts/detect_ultralytics.py --model yolo11m.pt --det_dir det_yolo11m
+
+python scripts/gen_npy_from_det.py `
+    --det_dir det_yolo11m --npy_dir detections_yolo11m `
+    --model osnet_x1_0 `
+    --weights "resources/networks/osnet_x1_0_msmt17_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip.pth"
+
+python strong_sort.py MyDataset val `
+    --dir_dataset data/train --dir_dets detections_yolo11m `
+    --dir_save results_yolo11m --EMA --MC --woC
+
+python scripts/step3_evaluate.py --pred_dir results_yolo11m

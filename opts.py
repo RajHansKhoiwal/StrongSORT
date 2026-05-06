@@ -37,6 +37,9 @@ data = {
             'MOT20-07',
             'MOT20-08'
         ]
+    },
+    'MyDataset': {
+        'val': ['Cam1', 'Cam2', 'Cam3']
     }
 }
 
@@ -108,6 +111,21 @@ class opts:
             type=str,
             default='/data/dyh/results/StrongSORT_Git/tmp'
         )
+        # Direct path overrides — use these instead of --root_dataset for custom datasets.
+        # --dir_dataset: full path to the folder containing sequence subdirs (e.g. data/train)
+        # --dir_dets:    full path to the folder containing per-sequence .npy files (e.g. detections)
+        self.parser.add_argument(
+            '--dir_dataset',
+            type=str,
+            default=None,
+            help='Override the auto-computed sequence directory (skips root_dataset/dataset/train logic)'
+        )
+        self.parser.add_argument(
+            '--dir_dets',
+            type=str,
+            default=None,
+            help='Override the auto-computed detections directory'
+        )
         self.parser.add_argument(
             '--EMA_alpha',
             type=float,
@@ -129,10 +147,13 @@ class opts:
         opt.min_detection_height = 0
         if opt.BoT:
             opt.max_cosine_distance = 0.4
-            opt.dir_dets = '/data/dyh/results/StrongSORT_Git/{}_{}_YOLOX+BoT'.format(opt.dataset, opt.mode)
+            _default_dets = '/data/dyh/results/StrongSORT_Git/{}_{}_YOLOX+BoT'.format(opt.dataset, opt.mode)
         else:
             opt.max_cosine_distance = 0.3
-            opt.dir_dets = '/data/dyh/results/StrongSORT_Git/{}_{}_YOLOX+simpleCNN'.format(opt.dataset, opt.mode)
+            _default_dets = '/data/dyh/results/StrongSORT_Git/{}_{}_YOLOX+simpleCNN'.format(opt.dataset, opt.mode)
+        # Apply CLI overrides; fall back to auto-computed defaults if not provided
+        if opt.dir_dets is None:
+            opt.dir_dets = _default_dets
         if opt.MC:
             opt.max_cosine_distance += 0.05
         if opt.EMA:
@@ -143,11 +164,12 @@ class opts:
             path_ECC = '/data/dyh/results/StrongSORT_Git/{}_ECC_{}.json'.format(opt.dataset, opt.mode)
             opt.ecc = json.load(open(path_ECC))
         opt.sequences = data[opt.dataset][opt.mode]
-        opt.dir_dataset = join(
-            opt.root_dataset,
-            opt.dataset,
-            'train' if opt.mode == 'val' else 'test'
-        )
+        if opt.dir_dataset is None:
+            opt.dir_dataset = join(
+                opt.root_dataset,
+                opt.dataset,
+                'train' if opt.mode == 'val' else 'test'
+            )
         return opt
 
 opt = opts().parse()

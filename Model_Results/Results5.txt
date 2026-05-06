@@ -1,0 +1,82 @@
+Model: osnet_x1_0_msmt17_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip.pth
+
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+Cam1        149 73.9% 0.094 54.5% 184 131 284 87.6% 93.9% 17  0
+Cam2        149 52.7% 0.099 38.7% 238 211 585 73.3% 88.4%  7  1
+Cam3        149 72.3% 0.090 50.9% 299 167 359 87.9% 94.0% 22  1
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1 IDs  FP   FN  Rcll  Prcn MT ML
+OVERALL        447 67.1% 0.094 48.6% 721 509 1228 83.5% 92.5% 46  2
+
+
+
+
+
+
+OSNet x1.0 (MSMT17) is now the best model — just edging past mars-128:
+
+MOTA: 67.1% vs 66.9% (+0.2pp)
+IDF1: 48.6% vs 46.4% (+2.2pp — meaningful jump)
+MOTP: tied at 0.094 (identical localisation quality)
+IDs: 721 vs 698 (slightly more switches, but within noise for this dataset size)
+The ImageNet pretrain gap is clear: OSNet-AIN ImageNet (64.8% MOTA, 45.2% IDF1) vs OSNet MSMT17 (67.1% MOTA, 48.6% IDF1) — same architecture, ReID-specific training added +2.3pp MOTA and +3.4pp IDF1.
+
+FastReID remains last despite 2048-d features — domain mismatch + [0,255] cosine compression confirmed as the root cause.
+
+Next logical experiment: Try osnet_x1_0 with dukemtmc pretrained weights, which may perform differently from MSMT17 depending on how similar your scene is to an outdoor campus.
+
+
+
+
+Tracker + GSI
+
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs   FP  FN  Rcll  Prcn MT ML
+Cam1        149 59.6% 0.152 52.5% 166  593 170 92.6% 78.2% 23  0
+Cam2        149 32.2% 0.174 35.5% 262  769 453 79.3% 69.3% 11  1
+Cam3        149 52.2% 0.149 51.0% 213 1029 182 93.9% 73.1% 25  1
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1 IDs   FP  FN  Rcll  Prcn MT ML
+OVERALL        447 48.6% 0.156 47.0% 641 2391 805 89.2% 73.6% 59  2
+
+# Tracker + AFLink
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+Cam1        149 73.9% 0.094 54.5% 184 131 284 87.6% 93.9% 17  0
+Cam2        149 52.7% 0.099 38.7% 238 211 585 73.3% 88.4%  7  1
+Cam3        149 72.3% 0.090 52.8% 298 167 359 87.9% 94.0% 22  1
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1 IDs  FP   FN  Rcll  Prcn MT ML
+OVERALL        447 67.1% 0.094 49.4% 720 509 1228 83.5% 92.5% 46  2
+
+
+# Tracker + AFLink + GSI
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs   FP  FN  Rcll  Prcn MT ML
+Cam1        149 59.1% 0.152 52.3% 164  606 170 92.6% 77.8% 23  0
+Cam2        149 31.9% 0.174 35.4% 262  776 451 79.4% 69.1% 11  1
+Cam3        149 52.4% 0.149 53.1% 202 1046 170 94.3% 72.9% 26  1
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1 IDs   FP  FN  Rcll  Prcn MT ML
+OVERALL        447 48.5% 0.157 47.9% 628 2428 791 89.4% 73.3% 60  2

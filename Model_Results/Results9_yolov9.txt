@@ -1,0 +1,29 @@
+Model: yolov9 + osnet_x1_0_msmt17_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip
+
+================================================================================
+PER-SEQUENCE RESULTS
+================================================================================
+     num_frames  MOTA  MOTP  IDF1 IDs  FP  FN  Rcll  Prcn MT ML
+Cam1        149 69.1% 0.114 54.7% 148  87 476 79.3% 95.4% 11  0
+Cam2        149 48.1% 0.118 33.2% 181 147 807 63.1% 90.4%  1  3
+Cam3        149 60.9% 0.100 47.3% 194  71 900 69.8% 96.7%  8  2
+
+================================================================================
+OVERALL (all cameras combined)
+================================================================================
+        num_frames  MOTA  MOTP  IDF1 IDs  FP   FN  Rcll  Prcn MT ML
+OVERALL        447 59.7% 0.110 45.7% 523 305 2183 70.7% 94.5% 20  5
+
+Command to run
+python scripts/detect_ultralytics.py --model yolov9c.pt --det_dir det_yolov9c
+
+python scripts/gen_npy_from_det.py `
+    --det_dir det_yolov9c --npy_dir detections_yolov9c `
+    --model osnet_x1_0 `
+    --weights "resources/networks/osnet_x1_0_msmt17_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip.pth"
+
+python strong_sort.py MyDataset val `
+    --dir_dataset data/train --dir_dets detections_yolov9c `
+    --dir_save results_yolov9c --EMA --MC --woC
+
+python scripts/step3_evaluate.py --pred_dir results_yolov9c
